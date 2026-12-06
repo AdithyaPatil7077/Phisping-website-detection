@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}PhishGuard – AI-Based Phishing Website Detection &amp; URL Security Analyzer{% endblock %}</title>
+    <meta name="description" content="PhishGuard analyzes website URLs using structural feature extraction and machine learning or rule-based detection to help identify potential phishing threats.">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="bg-ambient" aria-hidden="true">
+        <div class="bg-orb bg-orb-1"></div>
+        <div class="bg-orb bg-orb-2"></div>
+        <div class="bg-grid"></div>
+    </div>
+
+    <header class="site-header">
+        <div class="container nav-container">
+            <a href="{{ url_for('index') }}" class="brand-logo" aria-label="PhishGuard Home">
+                <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="PhishGuard Logo" class="brand-icon">
+                <span class="brand-text">
+                    <span class="brand-name">Phish<span class="gradient-text">Guard</span></span>
+                    <span class="brand-sub">URL Security Analyzer</span>
+                </span>
+            </a>
+
+            <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <nav class="main-nav" id="mainNav" aria-label="Primary navigation">
+                <a href="{{ url_for('index') }}" class="nav-link {% if active_page == 'home' %}active{% endif %}">Home</a>
+                <a href="{{ url_for('index') }}#scanner" class="nav-link">URL Scanner</a>
+                <a href="{{ url_for('performance_page') }}" class="nav-link {% if active_page == 'performance' %}active{% endif %}">Model Performance</a>
+                <a href="{{ url_for('history_page') }}" class="nav-link {% if active_page == 'history' %}active{% endif %}">Scan History</a>
+                <a href="{{ url_for('about_page') }}" class="nav-link {% if active_page == 'about' %}active{% endif %}">About</a>
+
+                <span class="mode-pill {% if ml_available %}mode-ml{% else %}mode-rule{% endif %}" title="Current active detection engine">
+                    <span class="mode-dot"></span>
+                    {{ active_mode }}
+                </span>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-grid">
+            <div class="footer-brand">
+                <div class="footer-logo-row">
+                    <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="PhishGuard" class="footer-icon">
+                    <h3>PhishGuard</h3>
+                </div>
+                <p class="footer-desc">
+                    AI-Based Phishing Website Detection and URL Security Analyzer. Static lexical inspection and machine learning designed to help users spot suspicious links safely.
+                </p>
+            </div>
+
+            <div class="footer-col">
+                <h4>Navigation</h4>
+                <ul>
+                    <li><a href="{{ url_for('index') }}">Home</a></li>
+                    <li><a href="{{ url_for('index') }}#scanner">URL Scanner</a></li>
+                    <li><a href="{{ url_for('performance_page') }}">Model Performance</a></li>
+                    <li><a href="{{ url_for('history_page') }}">Scan History</a></li>
+                    <li><a href="{{ url_for('about_page') }}">About</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4>College Project Info</h4>
+                <p class="footer-meta">
+                    Third-Year Engineering Project<br>
+                    Subject: <strong>Emerging Technologies (ETP)</strong><br>
+                    Stack: Python, Flask, Scikit-learn, SQLite
+                </p>
+                <p class="footer-disclaimer">
+                    Security Note: PhishGuard never visits or executes submitted URLs, and never guarantees any website is 100% safe.
+                </p>
+            </div>
+        </div>
+        <div class="container footer-bottom">
+            <p>&copy; 2026 PhishGuard &mdash; Engineering College ETP Project. Built for educational cybersecurity awareness.</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

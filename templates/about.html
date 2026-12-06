@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}About – PhishGuard{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        {% if error_message %}
+        <div class="alert-banner alert-error" role="alert">{{ error_message }}</div>
+        {% endif %}
+        <span class="section-kicker">Emerging Technologies (ETP) College Project</span>
+        <h1>AI-Based Phishing Website Detection and URL Security Analyzer</h1>
+        <p>Empowering everyday users to recognize suspicious links before sharing credentials or sensitive personal data.</p>
+    </div>
+</section>
+
+<section class="about-section">
+    <div class="container about-grid">
+        <article class="glass-card about-card">
+            <h2>The Problem</h2>
+            <p>
+                Phishing attacks remain one of the most common cybersecurity threats on the internet. Attackers craft deceptive URLs that mimic trusted banking portals, e-commerce sites, and cloud login pages using lookalike domains, extra subdomains, URL shorteners, or misleading keywords. Many users cannot easily distinguish fake websites from genuine ones before it is too late.
+            </p>
+        </article>
+
+        <article class="glass-card about-card">
+            <h2>Our Solution</h2>
+            <p>
+                PhishGuard performs safe, static analysis of submitted website URLs without ever visiting or executing remote web pages. It extracts structural and lexical features and evaluates them using a Scikit-learn Random Forest classifier when a genuine labelled model is trained, or a clearly identified Rule-based Fallback engine when no external training dataset is loaded.
+            </p>
+            <div class="about-mode-box">
+                <span>Currently Active Mode:</span>
+                <strong class="mode-pill {% if ml_available %}mode-ml{% else %}mode-rule{% endif %}">
+                    <span class="mode-dot"></span> {{ active_mode }}
+                </strong>
+            </div>
+        </article>
+
+        <article class="glass-card about-card">
+            <h2>Project Objectives</h2>
+            <ul class="about-list">
+                <li>Identify suspicious website URLs using transparent feature inspection.</li>
+                <li>Create awareness about phishing tactics and deceptive link patterns.</li>
+                <li>Help users make safer browsing decisions with actionable recommendations.</li>
+                <li>Demonstrate the practical integration of cybersecurity principles and machine learning.</li>
+            </ul>
+        </article>
+
+        <article class="glass-card about-card">
+            <h2>Technology Stack</h2>
+            <div class="tech-badges">
+                <span class="tech-badge">Python</span>
+                <span class="tech-badge">Flask</span>
+                <span class="tech-badge">HTML5</span>
+                <span class="tech-badge">CSS3</span>
+                <span class="tech-badge">JavaScript</span>
+                <span class="tech-badge">Scikit-learn (Random Forest)</span>
+                <span class="tech-badge">Pandas &amp; NumPy</span>
+                <span class="tech-badge">SQLite</span>
+                <span class="tech-badge">Pytest</span>
+            </div>
+        </article>
+
+        <article class="glass-card about-card about-card-wide">
+            <h2>Security &amp; Ethical Design Principles</h2>
+            <div class="principles-grid">
+                <div class="principle-item">
+                    <h4>Zero Link Execution</h4>
+                    <p>PhishGuard never opens, fetches, or renders the submitted URL, protecting both the user and host system.</p>
+                </div>
+                <div class="principle-item">
+                    <h4>Honest Risk Reporting</h4>
+                    <p>The analyzer never claims a website is 100% safe and never treats HTTPS encryption alone as proof of legitimacy.</p>
+                </div>
+                <div class="principle-item">
+                    <h4>Balanced Multi-Signal Evaluation</h4>
+                    <p>A single mild indicator is not treated as definitive proof of phishing; multiple structural cues are weighed together.</p>
+                </div>
+                <div class="principle-item">
+                    <h4>Input &amp; Database Safety</h4>
+                    <p>All inputs are validated and sanitized, and all SQLite operations use parameterized queries to prevent SQL injection.</p>
+                </div>
+            </div>
+        </article>
+    </div>
+</section>
+{% endblock %}

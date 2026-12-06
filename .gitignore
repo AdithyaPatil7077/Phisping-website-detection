@@ -1,0 +1,21 @@
+# Python & Virtual Environment
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Raw Datasets (large local files; trained model in models/ is kept)
+data/
+dataset.zip
+*.csv
+
+# Local SQLite database runtime files
+database/*.db
+database/*.db-journal
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

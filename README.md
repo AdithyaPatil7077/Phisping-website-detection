@@ -121,7 +121,7 @@ To enable **Machine Learning (Random Forest)** mode using a genuine labelled phi
    - A label column (`label`, `status`, `result`, or pass `--label-col <name>`) where `1`/`phishing`/`bad` = phishing and `0`/`legitimate`/`benign`/`good` = legitimate.
 2. Run the training pipeline from the project root:
    ```bat
-   venv\Scripts\python.exe -m detector.train_model --dataset data\PhiUSIIL_Phishing_URL_Dataset.csv --url-col URL --label-col label --invert-labels --exclude-features url_length uses_https num_dots num_hyphens unusual_char_count has_percent_encoding has_double_slash_in_path
+   venv\Scripts\python.exe -m detector.train_model --dataset data\PhiUSIIL_Phishing_URL_Dataset.csv --url-col URL --label-col label --invert-labels --exclude-features url_length uses_https num_dots domain_dots num_hyphens num_subdomains domain_length unusual_char_count has_percent_encoding has_double_slash_in_path
    ```
    - Use `--invert-labels` when a source dataset uses `1 = legitimate` and `0 = phishing` (such as the UCI PhiUSIIL dataset).
    - Use `--exclude-features ...` for datasets where legitimate entries are stored exclusively as bare HTTPS root domains without paths, preventing the Random Forest from learning path-existence or HTTPS shortcuts as phishing signals.
@@ -169,5 +169,6 @@ venv\Scripts\python.exe -m pytest -v
 - Train and benchmark the Random Forest model on a large, regularly updated labelled dataset (e.g., PhishTank + Tranco).
 - Add optional offline WHOIS/domain-reputation enrichment or browser extension integration.
 - Export scan audit reports as CSV/PDF for security teams.
-#   P h i s p i n g - w e b s i t e - d e t e c t i o n  
+#   P h i s p i n g - w e b s i t e - d e t e c t i o n 
+ 
  

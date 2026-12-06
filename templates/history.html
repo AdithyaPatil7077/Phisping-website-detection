@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}Scan History &amp; Dashboard – PhishGuard{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <span class="section-kicker">Database Analytics &amp; Audit Log</span>
+        <h1>Scan History &amp; Security Dashboard</h1>
+        <p>Review past URL analyses, track threat distributions from SQLite records, and manage stored scan history.</p>
+    </div>
+</section>
+
+<section class="dashboard-section">
+    <div class="container">
+        <!-- Dashboard Summary Cards -->
+        <div class="stats-grid stats-grid-five">
+            <article class="stat-card glass-card">
+                <div class="stat-icon stat-icon-blue">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2"/>
+                        <path d="M3 9h18"/>
+                    </svg>
+                </div>
+                <div class="stat-body">
+                    <span class="stat-label">Total Scans</span>
+                    <strong class="stat-value" id="dashTotal">{{ stats.total_scans }}</strong>
+                </div>
+            </article>
+
+            <article class="stat-card glass-card">
+                <div class="stat-icon stat-icon-green">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                </div>
+                <div class="stat-body">
+                    <span class="stat-label">Legitimate-looking</span>
+                    <strong class="stat-value text-green" id="dashLegit">{{ stats.legitimate_count }}</strong>
+                </div>
+            </article>
+
+            <article class="stat-card glass-card">
+                <div class="stat-icon stat-icon-orange">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                        <line x1="12" y1="9" x2="12" y2="13"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                </div>
+                <div class="stat-body">
+                    <span class="stat-label">Suspicious</span>
+                    <strong class="stat-value text-orange" id="dashSuspicious">{{ stats.suspicious_count }}</strong>
+                </div>
+            </article>
+
+            <article class="stat-card glass-card">
+                <div class="stat-icon stat-icon-red">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="15" y1="9" x2="9" y2="15"/>
+                        <line x1="9" y1="9" x2="15" y2="15"/>
+                    </svg>
+                </div>
+                <div class="stat-body">
+                    <span class="stat-label">Potentially Phishing</span>
+                    <strong class="stat-value text-red" id="dashPhishing">{{ stats.phishing_count }}</strong>
+                </div>
+            </article>
+
+            <article class="stat-card glass-card">
+                <div class="stat-icon stat-icon-red">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <line x1="12" y1="8" x2="12" y2="12"/>
+                        <line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                </div>
+                <div class="stat-body">
+                    <span class="stat-label">High-Risk URLs</span>
+                    <strong class="stat-value text-red" id="dashHighRisk">{{ stats.high_risk_count }}</strong>
+                </div>
+            </article>
+        </div>
+
+        <!-- Distribution Chart & Recent Activity -->
+        <div class="dashboard-visual-grid">
+            <div class="glass-card chart-card">
+                <div class="card-header-row">
+                    <h3>Detection Distribution</h3>
+                    <span class="badge-subtle">Avg Risk: <strong id="dashAvgRisk">{{ stats.average_risk_score }}</strong>/100</span>
+                </div>
+                <div class="chart-bars" id="distributionChart">
+                    {% set total = stats.total_scans if stats.total_scans > 0 else 1 %}
+                    <div class="chart-row">
+                        <div class="chart-row-label">
+                            <span>Legitimate-looking</span>
+                            <span id="pctLegit">{{ ((stats.legitimate_count / total) * 100) | round(1) if stats.total_scans > 0 else 0 }}%</span>
+                        </div>
+                        <div class="chart-track">
+                            <div class="chart-fill fill-green" id="barLegit" style="width: {{ ((stats.legitimate_count / total) * 100) | round(1) if stats.total_scans > 0 else 0 }}%;"></div>
+                        </div>
+                    </div>
+                    <div class="chart-row">
+                        <div class="chart-row-label">
+                            <span>Suspicious</span>
+                            <span id="pctSuspicious">{{ ((stats.suspicious_count / total) * 100) | round(1) if stats.total_scans > 0 else 0 }}%</span>
+                        </div>
+                        <div class="chart-track">
+                            <div class="chart-fill fill-orange" id="barSuspicious" style="width: {{ ((stats.suspicious_count / total) * 100) | round(1) if stats.total_scans > 0 else 0 }}%;"></div>
+                        </div>
+                    </div>
+                    <div class="chart-row">
+                        <div class="chart-row-label">
+                            <span>Potentially Phishing</span>
+                            <span id="pctPhishing">{{ ((stats.phishing_count / total) * 100) | round(1) if stats.total_scans > 0 else 0 }}%</span>
+                        </div>
+                        <div class="chart-track">
+                            <div class="chart-fill fill-red" id="barPhishing" style="width: {{ ((stats.phishing_count / total) * 100) | round(1) if stats.total_scans > 0 else 0 }}%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card recent-card">
+                <div class="card-header-row">
+                    <h3>Recent Scanning Activity</h3>
+                    <a href="{{ url_for('index') }}#scanner" class="link-accent">+ New Scan</a>
+                </div>
+                <ul class="recent-activity-list" id="recentActivityList">
+                    {% if stats.recent_activity %}
+                        {% for item in stats.recent_activity %}
+                        <li class="recent-item">
+                            <div class="recent-item-url">
+                                <code>{{ item.submitted_url }}</code>
+                                <span class="recent-time">{{ item.scanned_at }}</span>
+                            </div>
+                            <span class="risk-pill risk-{{ item.risk_level | lower }}">{{ item.risk_score }}/100</span>
+                        </li>
+                        {% endfor %}
+                    {% else %}
+                        <li class="empty-recent">No scans recorded yet. Scan a URL on the home page to see live activity.</li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- History Controls & Table -->
+        <div class="glass-card history-table-card">
+            <div class="history-toolbar">
+                <div class="toolbar-filters">
+                    <div class="search-box">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"/>
+                            <path d="M21 21l-4.35-4.35"/>
+                        </svg>
+                        <input type="text" id="historySearch" placeholder="Search scanned URLs..." aria-label="Search scanned URLs">
+                    </div>
+
+                    <select id="historyFilter" class="select-control" aria-label="Filter by detection result">
+                        <option value="all">All Results</option>
+                        <option value="Legitimate-looking">Legitimate-looking</option>
+                        <option value="Suspicious">Suspicious</option>
+                        <option value="Potentially Phishing">Potentially Phishing</option>
+                    </select>
+
+                    <select id="historySort" class="select-control" aria-label="Sort by scan date">
+                        <option value="desc">Newest First</option>
+                        <option value="asc">Oldest First</option>
+                    </select>
+                </div>
+
+                <div class="toolbar-actions">
+                    <button type="button" id="clearHistoryBtn" class="btn btn-danger-outline" {% if not scans %}disabled{% endif %}>
+                        Clear All History
+                    </button>
+                </div>
+            </div>
+
+            <div id="historyAlert" class="alert-banner hidden" role="alert"></div>
+
+            <div class="table-responsive">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Scan ID</th>
+                            <th>Submitted URL</th>
+                            <th>Detection Result</th>
+                            <th>Risk Score</th>
+                            <th>Risk Level</th>
+                            <th>Detection Mode</th>
+                            <th>Scan Date &amp; Time</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        {% if scans %}
+                            {% for scan in scans %}
+                            <tr data-scan-id="{{ scan.id }}">
+                                <td class="mono-cell">#{{ scan.id }}</td>
+                                <td class="url-cell"><code class="safe-url-text">{{ scan.submitted_url }}</code></td>
+                                <td>
+                                    <span class="status-badge status-{{ scan.risk_level | lower }}">{{ scan.classification }}</span>
+                                </td>
+                                <td class="mono-cell"><strong>{{ scan.risk_score }}</strong>/100</td>
+                                <td>
+                                    <span class="risk-pill risk-{{ scan.risk_level | lower }}">{{ scan.risk_level }}</span>
+                                </td>
+                                <td><span class="mode-text">{{ scan.detection_mode }}</span></td>
+                                <td class="date-cell">{{ scan.scanned_at }}</td>
+                                <td class="actions-cell">
+                                    <div class="row-actions">
+                                        <button type="button" class="btn-icon-view" data-view-id="{{ scan.id }}" title="View details for record #{{ scan.id }}">
+                                            Details
+                                        </button>
+                                        <button type="button" class="btn-icon-delete" data-delete-id="{{ scan.id }}" title="Delete record #{{ scan.id }}">
+                                            Delete
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr id="emptyHistoryRow">
+                                <td colspan="8" class="empty-table-cell">
+                                    No scan history found. <a href="{{ url_for('index') }}#scanner" class="link-accent">Run your first URL scan</a>.
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Scan Details Modal -->
+<div id="detailsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detailsModalTitle">
+    <div class="modal-card modal-card-wide glass-card">
+        <div class="modal-header-row">
+            <div>
+                <span class="result-eyebrow">Scan Record #<span id="detId">-</span></span>
+                <h3 id="detailsModalTitle">Scan Details</h3>
+            </div>
+            <button type="button" id="closeDetailsBtn" class="btn-close-modal" aria-label="Close details modal">&times;</button>
+        </div>
+
+        <div class="submitted-url-box mb-14">
+            <span class="url-box-label">URL:</span>
+            <code id="detUrl" class="submitted-url-code">-</code>
+        </div>
+
+        <div class="result-badges-bar">
+            <div class="meta-chip"><span class="meta-chip-label">Result</span><span id="detClassification" class="status-badge">-</span></div>
+            <div class="meta-chip"><span class="meta-chip-label">Score</span><strong id="detScore">-</strong></div>
+            <div class="meta-chip"><span class="meta-chip-label">Risk</span><span id="detRiskLevel" class="risk-pill">-</span></div>
+            <div class="meta-chip"><span class="meta-chip-label">Mode</span><span id="detMode">-</span></div>
+            <div class="meta-chip"><span class="meta-chip-label">Date</span><span id="detDate">-</span></div>
+        </div>
+
+        <div class="details-scroll-body">
+            <h4>Explanation</h4>
+            <p id="detExplanation" class="explanation-text">-</p>
+
+            <h4 class="mt-16">Extracted URL Features</h4>
+            <div id="detFeatureGrid" class="feature-metrics-grid"></div>
+
+            <h4 class="mt-16">Detected Indicators</h4>
+            <ul id="detIndicators" class="indicator-list"></ul>
+
+            <h4 class="mt-16">Recommendations</h4>
+            <ul id="detRecommendations" class="recommendation-list"></ul>
+        </div>
+
+        <div class="modal-actions mt-16">
+            <a id="detPdfBtn" href="#" class="btn btn-pdf" download>Download PDF Report</a>
+            <button type="button" id="closeDetailsFooterBtn" class="btn btn-secondary">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirmation Modal for Clear All History -->
+<div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-card glass-card">
+        <h3 id="confirmModalTitle">Clear All Scan History?</h3>
+        <p>This will permanently delete all saved URL scan records from the SQLite database. This action cannot be undone.</p>
+        <div class="modal-actions">
+            <button type="button" id="cancelClearBtn" class="btn btn-secondary">Cancel</button>
+            <button type="button" id="confirmClearBtn" class="btn btn-danger">Yes, Clear All</button>
+        </div>
+    </div>
+</div>
+{% endblock %}

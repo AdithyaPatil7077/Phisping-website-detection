@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+
+{% block title %}Model Performance – PhishGuard{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <span class="section-kicker">Held-Out Test Evaluation</span>
+        <h1>Random Forest Model Performance Dashboard</h1>
+        <p>Metrics below come from a stratified, registrable-domain-disjoint held-out test split, so URLs from the same registrable domain cannot appear in both training and test data.</p>
+    </div>
+</section>
+
+<section class="dashboard-section">
+    <div class="container">
+        {% if perf and perf.accuracy is defined %}
+        {% set cm = perf.confusion_matrix or {} %}
+        {% set report = perf.classification_report or {} %}
+        {% set legit_cls = report.get('0', {}) %}
+        {% set phish_cls = report.get('1', {}) %}
+
+        <!-- Dataset Split Banner -->
+        <div class="glass-card perf-banner">
+            <div class="perf-banner-grid">
+                <div>
+                    <span class="meta-chip-label">Model Architecture</span>
+                    <strong>{{ perf.model_type | default('RandomForestClassifier') }}</strong>
+                </div>
+                <div>
+                    <span class="meta-chip-label">Training Dataset</span>
+                    <strong>{{ perf.dataset_name | default('-') }}</strong>
+                </div>
+                <div>
+                    <span class="meta-chip-label">Training Split (80%)</span>
+                    <strong>{{ "{:,}".format(perf.train_samples | default(0)) }} URLs</strong>
+                </div>
+                <div>
+                    <span class="meta-chip-label">Held-Out Test Split (20%)</span>
+                    <strong>{{ "{:,}".format(perf.test_samples | default(0)) }} URLs</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Metric Cards -->
+        <div class="stats-grid perf-metrics-grid">
+            <article class="stat-card glass-card">
+                <div class="stat-icon stat-icon-blue">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                </div>
+                <div class="stat-body">
+                    <span class="stat-label">Test Accuracy</span>
+                    <strong class="stat-value">{{ "%.2f"|format((perf.accuracy | default(0)) * 100) }}%</strong>
+                </div>
+            </article>
+
+            <article class="stat-card glass-card">
+                <div class="stat-icon stat-icon-green">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <circle cx="12" cy="12" r="4"/>
+                    </svg>
+                </div>
+                <div class="stat-body">
+                    <span class="stat-label">Precision (Phishing)</span>
+                    <strong class="stat-value text-green">{{ "%.2f"|format((perf.precision | default(0)) * 100) }}%</strong>
+                </div>
+            </article>
+
+            <article class="stat-card glass-card">
+                <div class="stat-icon stat-icon-orange">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/>
+                        <path d="M21 21l-4.35-4.35"/>
+                    </svg>
+                </div>
+                <div class="stat-body">
+                    <span class="stat-label">Recall (Phishing)</span>
+                    <strong class="stat-value text-orange">{{ "%.2f"|format((perf.recall | default(0)) * 100) }}%</strong>
+                </div>
+            </article>
+
+            <article class="stat-card glass-card">
+                <div class="stat-icon stat-icon-blue">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 20V10"/>
+                        <path d="M18 20V4"/>
+                        <path d="M6 20v-4"/>
+                    </svg>
+                </div>
+                <div class="stat-body">
+                    <span class="stat-label">F1-Score (Phishing)</span>
+                    <strong class="stat-value">{{ "%.2f"|format((perf.f1_score | default(0)) * 100) }}%</strong>
+                </div>
+            </article>
+        </div>
+
+        <!-- Confusion Matrix & Per-Class Performance -->
+        <div class="dashboard-visual-grid">
+            <article class="glass-card chart-card">
+                <div class="card-header-row">
+                    <h3>Confusion Matrix (Test Split)</h3>
+                    <span class="badge-subtle">ROC-AUC: <strong>{{ "%.4f"|format(perf.roc_auc | default(0)) }}</strong></span>
+                </div>
+                <p class="feature-helper-note">
+                    Shows how the classifier performed on {{ "{:,}".format(perf.test_samples | default(0)) }} unseen test URLs.
+                </p>
+
+                <div class="cm-wrapper">
+                    <div class="cm-corner"></div>
+                    <div class="cm-col-header">Predicted Legitimate</div>
+                    <div class="cm-col-header">Predicted Phishing</div>
+
+                    <div class="cm-row-header">Actual Legitimate</div>
+                    <div class="cm-cell cm-tn">
+                        <span class="cm-tag">True Negative (TN)</span>
+                        <strong>{{ "{:,}".format(cm.tn | default(0)) }}</strong>
+                        <small>Correctly identified legitimate</small>
+                    </div>
+                    <div class="cm-cell cm-fp">
+                        <span class="cm-tag">False Positive (FP)</span>
+                        <strong>{{ "{:,}".format(cm.fp | default(0)) }}</strong>
+                        <small>Legitimate flagged as phishing</small>
+                    </div>
+
+                    <div class="cm-row-header">Actual Phishing</div>
+                    <div class="cm-cell cm-fn">
+                        <span class="cm-tag">False Negative (FN)</span>
+                        <strong>{{ "{:,}".format(cm.fn | default(0)) }}</strong>
+                        <small>Phishing missed by model</small>
+                    </div>
+                    <div class="cm-cell cm-tp">
+                        <span class="cm-tag">True Positive (TP)</span>
+                        <strong>{{ "{:,}".format(cm.tp | default(0)) }}</strong>
+                        <small>Correctly detected phishing</small>
+                    </div>
+                </div>
+
+                <div class="result-badges-bar mt-20">
+                    <div class="meta-chip">
+                        <span class="meta-chip-label">False Positive Rate (FPR)</span>
+                        <strong>{{ "%.2f"|format((perf.false_positive_rate | default(0)) * 100) }}%</strong>
+                    </div>
+                    <div class="meta-chip">
+                        <span class="meta-chip-label">False Negative Rate (FNR)</span>
+                        <strong>{{ "%.2f"|format((perf.false_negative_rate | default(0)) * 100) }}%</strong>
+                    </div>
+                </div>
+            </article>
+
+            <article class="glass-card chart-card">
+                <div class="card-header-row">
+                    <h3>Class-Wise Classification Performance</h3>
+                    <span class="badge-subtle">Legitimate vs Phishing</span>
+                </div>
+
+                <div class="class-perf-block">
+                    <div class="class-perf-header">
+                        <span class="status-badge status-low">Legitimate URLs (Class 0)</span>
+                        <span class="meta-chip-label">Support: {{ "{:,}".format((legit_cls.get('support', 0)) | int) }}</span>
+                    </div>
+                    <div class="chart-bars">
+                        <div class="chart-row">
+                            <div class="chart-row-label"><span>Precision</span><span>{{ "%.2f"|format(legit_cls.get('precision', 0) * 100) }}%</span></div>
+                            <div class="chart-track"><div class="chart-fill fill-green" style="width: {{ (legit_cls.get('precision', 0) * 100) | round(1) }}%;"></div></div>
+                        </div>
+                        <div class="chart-row">
+                            <div class="chart-row-label"><span>Recall</span><span>{{ "%.2f"|format(legit_cls.get('recall', 0) * 100) }}%</span></div>
+                            <div class="chart-track"><div class="chart-fill fill-green" style="width: {{ (legit_cls.get('recall', 0) * 100) | round(1) }}%;"></div></div>
+                        </div>
+                        <div class="chart-row">
+                            <div class="chart-row-label"><span>F1-Score</span><span>{{ "%.2f"|format(legit_cls.get('f1-score', 0) * 100) }}%</span></div>
+                            <div class="chart-track"><div class="chart-fill fill-green" style="width: {{ (legit_cls.get('f1-score', 0) * 100) | round(1) }}%;"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="class-perf-block mt-20">
+                    <div class="class-perf-header">
+                        <span class="status-badge status-high">Phishing URLs (Class 1)</span>
+                        <span class="meta-chip-label">Support: {{ "{:,}".format((phish_cls.get('support', 0)) | int) }}</span>
+                    </div>
+                    <div class="chart-bars">
+                        <div class="chart-row">
+                            <div class="chart-row-label"><span>Precision</span><span>{{ "%.2f"|format(phish_cls.get('precision', 0) * 100) }}%</span></div>
+                            <div class="chart-track"><div class="chart-fill fill-red" style="width: {{ (phish_cls.get('precision', 0) * 100) | round(1) }}%;"></div></div>
+                        </div>
+                        <div class="chart-row">
+                            <div class="chart-row-label"><span>Recall</span><span>{{ "%.2f"|format(phish_cls.get('recall', 0) * 100) }}%</span></div>
+                            <div class="chart-track"><div class="chart-fill fill-orange" style="width: {{ (phish_cls.get('recall', 0) * 100) | round(1) }}%;"></div></div>
+                        </div>
+                        <div class="chart-row">
+                            <div class="chart-row-label"><span>F1-Score</span><span>{{ "%.2f"|format(phish_cls.get('f1-score', 0) * 100) }}%</span></div>
+                            <div class="chart-track"><div class="chart-fill fill-purple" style="width: {{ (phish_cls.get('f1-score', 0) * 100) | round(1) }}%;"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <!-- Feature Importances & Overall Metric Chart -->
+        <div class="dashboard-visual-grid">
+            <article class="glass-card chart-card">
+                <div class="card-header-row">
+                    <h3>Overall Test Metrics Comparison</h3>
+                    <span class="badge-subtle">Evaluated on {{ "{:,}".format(perf.test_samples | default(0)) }} URLs</span>
+                </div>
+                <div class="chart-bars">
+                    <div class="chart-row">
+                        <div class="chart-row-label"><span>Accuracy</span><span>{{ "%.2f"|format((perf.accuracy | default(0)) * 100) }}%</span></div>
+                        <div class="chart-track"><div class="chart-fill fill-blue" style="width: {{ ((perf.accuracy | default(0)) * 100) | round(1) }}%;"></div></div>
+                    </div>
+                    <div class="chart-row">
+                        <div class="chart-row-label"><span>Precision (Phishing)</span><span>{{ "%.2f"|format((perf.precision | default(0)) * 100) }}%</span></div>
+                        <div class="chart-track"><div class="chart-fill fill-green" style="width: {{ ((perf.precision | default(0)) * 100) | round(1) }}%;"></div></div>
+                    </div>
+                    <div class="chart-row">
+                        <div class="chart-row-label"><span>Recall (Phishing)</span><span>{{ "%.2f"|format((perf.recall | default(0)) * 100) }}%</span></div>
+                        <div class="chart-track"><div class="chart-fill fill-orange" style="width: {{ ((perf.recall | default(0)) * 100) | round(1) }}%;"></div></div>
+                    </div>
+                    <div class="chart-row">
+                        <div class="chart-row-label"><span>F1-Score (Phishing)</span><span>{{ "%.2f"|format((perf.f1_score | default(0)) * 100) }}%</span></div>
+                        <div class="chart-track"><div class="chart-fill fill-purple" style="width: {{ ((perf.f1_score | default(0)) * 100) | round(1) }}%;"></div></div>
+                    </div>
+                    {% if perf.roc_auc %}
+                    <div class="chart-row">
+                        <div class="chart-row-label"><span>ROC-AUC Score</span><span>{{ "%.2f"|format((perf.roc_auc | default(0)) * 100) }}%</span></div>
+                        <div class="chart-track"><div class="chart-fill fill-blue" style="width: {{ ((perf.roc_auc | default(0)) * 100) | round(1) }}%;"></div></div>
+                    </div>
+                    {% endif %}
+                </div>
+            </article>
+
+            <article class="glass-card chart-card">
+                <div class="card-header-row">
+                    <h3>Top Random Forest Feature Importances</h3>
+                    <span class="badge-subtle">{{ (perf.feature_columns or []) | length }} Model Features</span>
+                </div>
+                {% if perf.feature_importances %}
+                {% set max_imp = (perf.feature_importances.values() | max) or 1 %}
+                <div class="chart-bars">
+                    {% for fname, fval in perf.feature_importances.items() | sort(attribute='1', reverse=True) %}
+                    {% if loop.index <= 8 %}
+                    <div class="chart-row">
+                        <div class="chart-row-label">
+                            <code>{{ fname }}</code>
+                            <span>{{ "%.1f"|format(fval * 100) }}%</span>
+                        </div>
+                        <div class="chart-track">
+                            <div class="chart-fill fill-blue" style="width: {{ ((fval / max_imp) * 100) | round(1) }}%;"></div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="empty-recent">Feature importance data is not available.</p>
+                {% endif %}
+            </article>
+        </div>
+
+        <!-- Metric Explanations -->
+        <div class="dashboard-visual-grid">
+            <article class="glass-card chart-card" style="grid-column: 1 / -1;">
+                <div class="card-header-row">
+                    <h3>Understanding Each Metric</h3>
+                    <span class="badge-subtle">Beginner Guide</span>
+                </div>
+                <div class="principles-grid">
+                    <div class="guide-item">
+                        <h4>Accuracy</h4>
+                        <p>Percentage of total test URLs classified correctly. Useful overall, though class balance also matters.</p>
+                    </div>
+                    <div class="guide-item">
+                        <h4>Precision</h4>
+                        <p>Out of all URLs the model flagged as phishing, how many were truly phishing (fewer false alarms = higher precision).</p>
+                    </div>
+                    <div class="guide-item">
+                        <h4>Recall</h4>
+                        <p>Out of all real phishing URLs in the test set, how many the model successfully caught (fewer missed threats = higher recall).</p>
+                    </div>
+                    <div class="guide-item">
+                        <h4>F1-Score &amp; Mistakes</h4>
+                        <p>Harmonic mean of Precision and Recall. Classifiers can make false positives or false negatives, so combine results with human judgment.</p>
+                    </div>
+                </div>
+            </article>
+        </div>
+        {% else %}
+        <div class="glass-card about-card">
+            <h2>No Trained Model Metadata Available</h2>
+            <p>
+                PhishGuard is currently running in <strong>Rule-based Fallback</strong> mode because no trained Random Forest metadata was found in <code>models/</code>. Train the model using <code>detector/train_model.py</code> to view held-out test metrics here.
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

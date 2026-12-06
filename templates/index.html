@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Hero & URL Scanner Section -->
+<section class="hero-section" id="scanner">
+    <div class="container hero-inner">
+        <div class="hero-badge">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="M9 12l2 2 4-4"/>
+            </svg>
+            <span>Static URL Inspection &bull; Zero External Link Execution</span>
+        </div>
+
+        <h1 class="hero-title">
+            Stay Safe. Detect Phishing Before It <span class="gradient-text">Tricks You.</span>
+        </h1>
+        <p class="hero-subtitle">
+            Protect yourself from suspicious websites with intelligent URL analysis and phishing detection.
+        </p>
+
+        <div class="scanner-card glass-card">
+            <form id="scanForm" class="scanner-form" novalidate>
+                <label for="urlInput" class="sr-only">Website URL</label>
+                <div class="input-wrapper">
+                    <span class="input-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/>
+                            <path d="M21 21l-4.35-4.35"/>
+                        </svg>
+                    </span>
+                    <input
+                        type="text"
+                        id="urlInput"
+                        name="url"
+                        class="url-input"
+                        placeholder="Enter website URL (https://example.com)"
+                        autocomplete="off"
+                        spellcheck="false"
+                        required
+                    >
+                    <button type="submit" id="scanBtn" class="btn btn-primary scan-btn">
+                        <span class="btn-label">Scan URL</span>
+                        <svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M5 12h14"/>
+                            <path d="M12 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+                </div>
+            </form>
+
+            <div class="scanner-meta-row">
+                <div class="sample-pills">
+                    <span class="sample-label">Try sample patterns:</span>
+                    <button type="button" class="sample-chip" data-sample="https://www.wikipedia.org/wiki/Cybersecurity">wikipedia.org</button>
+                    <button type="button" class="sample-chip" data-sample="http://secure-paypal-verify-login.example.xyz/account/update?session=1">suspicious test pattern</button>
+                    <button type="button" class="sample-chip" data-sample="http://192.168.1.50/login/confirm@verify.tk">IP + @ test pattern</button>
+                </div>
+                <span class="engine-status-inline">
+                    Active Engine: <strong>{{ active_mode }}</strong>
+                </span>
+            </div>
+
+            <!-- Inline Error / Status Message -->
+            <div id="scanAlert" class="alert-banner hidden" role="alert"></div>
+
+            <!-- Loading Animation -->
+            <div id="scanLoader" class="scanner-loader hidden" aria-live="polite">
+                <div class="radar-spinner" aria-hidden="true">
+                    <div class="radar-ring"></div>
+                    <div class="radar-core"></div>
+                </div>
+                <div class="loader-text">
+                    <strong>Analyzing URL Structure...</strong>
+                    <span>Extracting lexical features, domain patterns, and security indicators without visiting the site.</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detection Result Section (Populated dynamically without page reload) -->
+        <div id="resultSection" class="result-section hidden" aria-live="polite">
+            <div class="result-card glass-card" id="resultCard">
+                <div class="result-header">
+                    <div class="result-identity">
+                        <span class="result-eyebrow">Scan Result #<span id="resScanId">-</span></span>
+                        <h2 id="resClassification" class="result-classification">-</h2>
+                        <div class="submitted-url-box">
+                            <span class="url-box-label">Submitted URL:</span>
+                            <code id="resUrl" class="submitted-url-code">-</code>
+                        </div>
+                    </div>
+
+                    <div class="score-gauge-box">
+                        <div class="score-ring" id="resScoreRing">
+                            <svg viewBox="0 0 120 120" class="gauge-svg">
+                                <circle cx="60" cy="60" r="50" class="gauge-bg"></circle>
+                                <circle cx="60" cy="60" r="50" class="gauge-fill" id="resGaugeCircle"></circle>
+                            </svg>
+                            <div class="score-value-wrap">
+                                <span id="resScore" class="score-number">0</span>
+                                <span class="score-max">/ 100</span>
+                            </div>
+                        </div>
+                        <span id="resScoreLabel" class="score-caption">Risk Score</span>
+                    </div>
+                </div>
+
+                <div class="result-badges-bar">
+                    <div class="meta-chip">
+                        <span class="meta-chip-label">Risk Level</span>
+                        <span id="resRiskLevel" class="risk-badge">-</span>
+                    </div>
+                    <div class="meta-chip hidden" id="resRfProbChip">
+                        <span class="meta-chip-label">RF Phishing Vote</span>
+                        <span id="resRfProb" class="meta-chip-val">-</span>
+                    </div>
+                    <div class="meta-chip">
+                        <span class="meta-chip-label">Detection Mode</span>
+                        <span id="resMode" class="mode-badge">-</span>
+                    </div>
+                    <div class="meta-chip">
+                        <span class="meta-chip-label">Scanned At</span>
+                        <span id="resTimestamp" class="meta-chip-val">-</span>
+                    </div>
+                    <a id="downloadPdfBtn" href="#" class="btn btn-pdf hidden" download>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        <span>Download PDF Report</span>
+                    </a>
+                </div>
+
+                <div class="safety-disclaimer">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 16v-4"/>
+                        <path d="M12 8h.01"/>
+                    </svg>
+                    <span><strong>Important:</strong> Machine learning and heuristic analyzers can make mistakes (false positives or false negatives), and no automated check can claim a website is 100% safe. Always verify domains carefully before entering sensitive data.</span>
+                </div>
+
+                <div class="result-grid">
+                    <div class="result-panel">
+                        <h3>Explanation</h3>
+                        <p id="resExplanation" class="explanation-text">-</p>
+
+                        <h3 class="mt-20">Detected Suspicious Indicators</h3>
+                        <ul id="resIndicators" class="indicator-list"></ul>
+
+                        <h3 class="mt-20">Security Recommendations</h3>
+                        <ul id="resRecommendations" class="recommendation-list"></ul>
+                    </div>
+
+                    <div class="result-panel">
+                        <div class="panel-heading-inline">
+                            <h3>Detailed URL Feature Analysis</h3>
+                            <span class="badge-subtle">Static Lexical Inspection</span>
+                        </div>
+                        <p class="feature-helper-note">
+                            Every feature below is extracted without visiting the URL. Highlighted items indicate characteristics often examined for phishing behavior.
+                        </p>
+                        <div id="resFeatureGrid" class="feature-metrics-grid"></div>
+                        <div id="resKeywordSummary" class="keyword-summary-box hidden"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Live Database Statistics Section -->
+<section class="stats-section" id="statistics">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-kicker">Real-Time Telemetry</span>
+            <h2>Live Scan Statistics</h2>
+            <p>Calculated dynamically from actual scan records stored in SQLite.</p>
+        </div>
+
+        <div class="stats-grid">
+            <article class="stat-card glass-card">
+                <div class="stat-icon stat-icon-blue">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 12a9 9 0 1 1-9-9"/>
+                        <path d="M21 3v6h-6"/>
+                    </svg>
+                </div>
+                <div class="stat-body">
+                    <span class="stat-label">Total URLs Scanned</span>
+                    <strong class="stat-value" id="statTotal">{{ stats.total_scans }}</strong>
+                </div>
+            </article>
+
+            <article class="stat-card glass-card">
+                <div class="stat-icon stat-icon-green">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                </div>
+                <div class="stat-body">
+                    <span class="stat-label">Legitimate-looking URLs</span>
+                    <strong class="stat-value text-green" id="statLegitimate">{{ stats.legitimate_count }}</strong>
+                </div>
+            </article>
+
+            <article class="stat-card glass-card">
+                <div class="stat-icon stat-icon-orange">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                        <line x1="12" y1="9" x2="12" y2="13"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                </div>
+                <div class="stat-body">
+                    <span class="stat-label">Suspicious URLs</span>
+                    <strong class="stat-value text-orange" id="statSuspicious">{{ stats.suspicious_count }}</strong>
+                </div>
+            </article>
+
+            <article class="stat-card glass-card">
+                <div class="stat-icon stat-icon-red">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="15" y1="9" x2="9" y2="15"/>
+                        <line x1="9" y1="9" x2="15" y2="15"/>
+                    </svg>
+                </div>
+                <div class="stat-body">
+                    <span class="stat-label">Potential Phishing URLs</span>
+                    <strong class="stat-value text-red" id="statPhishing">{{ stats.phishing_count }}</strong>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works Section -->
+<section class="steps-section" id="how-it-works">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-kicker">Detection Pipeline</span>
+            <h2>How It Works</h2>
+            <p>A four-step static inspection workflow that keeps you isolated from risky destinations.</p>
+        </div>
+
+        <div class="steps-grid">
+            <article class="step-card glass-card">
+                <div class="step-number">01</div>
+                <h3>Enter a Website URL</h3>
+                <p>Paste any suspicious link into the PhishGuard scanner. Inputs are strictly validated and sanitized before processing.</p>
+            </article>
+
+            <article class="step-card glass-card">
+                <div class="step-number">02</div>
+                <h3>Analyze URL Characteristics</h3>
+                <p>Our Python feature extractor inspects length, dots, hyphens, subdomains, IP hostnames, encoding, and URL shorteners.</p>
+            </article>
+
+            <article class="step-card glass-card">
+                <div class="step-number">03</div>
+                <h3>Detect Suspicious Patterns</h3>
+                <p>The active engine (Random Forest ML when trained, or transparent Rule-based Fallback) evaluates combined threat signals.</p>
+            </article>
+
+            <article class="step-card glass-card">
+                <div class="step-number">04</div>
+                <h3>Display the Security Result</h3>
+                <p>View a clear risk score, classification, detected indicators, and practical security recommendations saved to history.</p>
+            </article>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="features-section" id="features">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-kicker">Core Capabilities</span>
+            <h2>Built for Practical URL Defense</h2>
+            <p>Designed with cybersecurity engineering principles and transparent explainability.</p>
+        </div>
+
+        <div class="features-grid">
+            <article class="feature-card glass-card">
+                <div class="feature-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="16 18 22 12 16 6"/>
+                        <polyline points="8 6 2 12 8 18"/>
+                    </svg>
+                </div>
+                <h3>URL Analysis</h3>
+                <p>Inspects 12+ structural and lexical URL attributes including subdomains, Punycode, percent-encoding, and deceptive keywords without opening the site.</p>
+            </article>
+
+            <article class="feature-card glass-card">
+                <div class="feature-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                </div>
+                <h3>Phishing Detection</h3>
+                <p>Supports Scikit-learn Random Forest classification when a labelled dataset is trained, and automatically runs a clearly labeled rule-based fallback otherwise.</p>
+            </article>
+
+            <article class="feature-card glass-card">
+                <div class="feature-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 20V10"/>
+                        <path d="M18 20V4"/>
+                        <path d="M6 20v-4"/>
+                    </svg>
+                </div>
+                <h3>Risk Score</h3>
+                <p>Generates an intuitive 0&ndash;100 risk score with Low, Medium, and High severity levels and color-coded visual clarity.</p>
+            </article>
+
+            <article class="feature-card glass-card">
+                <div class="feature-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                    </svg>
+                </div>
+                <h3>Security Recommendations</h3>
+                <p>Provides actionable guidance tailored to the scan outcome so users know how to respond safely before interacting with a link.</p>
+            </article>
+
+            <article class="feature-card glass-card">
+                <div class="feature-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                </div>
+                <h3>Scan History</h3>
+                <p>Logs every completed scan in SQLite with search, classification filtering, date sorting, live dashboard metrics, and record management.</p>
+            </article>
+        </div>
+    </div>
+</section>
+{% endblock %}
